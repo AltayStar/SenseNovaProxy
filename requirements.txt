@@ -1,0 +1,4 @@
+# 运行 / 打包依赖（已验证可用版本：pythonnet 3.x、PyInstaller 6.14.2、Pillow 11.3.0）
+pythonnet>=3.0.3
+pyinstaller>=6.0
+Pillow>=9.0          # 仅验证脚本的屏幕截图使用，主程序不需要
