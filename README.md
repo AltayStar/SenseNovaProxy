@@ -111,7 +111,10 @@ python build.py --version V11.64 --skip-e2e --skip-version-probe
 
 ### 自动更新机制
 
-构建时 `build.py` 会把产物投放到 `更新/` 并生成 `version.json`：
+更新有**两种来源**，启动时按顺序尝试：
+
+1. **本地投放包** —— `更新/version.json`（构建产物直接投放，优先级最高）
+2. **GitHub Release** —— 本地没有待装包时，自动查询仓库最新 Release 并下载
 
 ```json
 {
@@ -122,9 +125,33 @@ python build.py --version V11.64 --skip-e2e --skip-version-probe
 }
 ```
 
-程序启动时检测到 `version.json` 里版本更新，会依次：
-校验 MZ 头 → 体积 → **SHA-256 摘要** → 通过后替换自身并重启，旧包归档到 `更新历史/`。
-清单缺 `sha256` 时回落到旧的 MZ + 体积校验（兼容手放的旧包）。
+程序检测到更新后，依次校验：MZ 头 → 体积 → **SHA-256 摘要** → 通过后替换自身并重启，
+旧包归档到 `更新历史/`。清单缺 `sha256` 时回落到旧的 MZ + 体积校验（兼容手放的旧包）。
+
+#### 从 GitHub Release 更新
+
+发布新版本时，在 GitHub 上创建 Release 并上传两个附件：
+
+| 附件 | 说明 |
+|------|------|
+| `SenseNovaProxy.exe` | 主程序 |
+| `version.json` | 更新清单（**必须含 `sha256`**） |
+
+客户端的 `sn_updater.py` 里配置仓库地址：
+
+```python
+GITHUB_REPO = "AltayStar/SenseNovaProxy"   # 留空即关闭在线检查
+```
+
+> ⚠️ **国内网络提示**：直连 `github.com` 下载常被重置连接（`WinError 10054`）。
+> 可设置镜像前缀（如 `https://ghfast.top/`）：
+>
+> ```python
+> GITHUB_DOWNLOAD_MIRROR = "https://ghfast.top/"
+> ```
+>
+> 或临时用环境变量 `SN_GITHUB_MIRROR` 覆盖。镜像只改变下载通道，
+> **SHA-256 校验仍在本地执行**，镜像无法伪造包内容。
 
 ## 🧪 测试
 
