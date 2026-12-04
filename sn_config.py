@@ -194,7 +194,7 @@ PROFILES_NAME = "SenseNovaProxy.profiles.json"
 LOCATION_KEYS = ("profiles_location",)
 PRESET_LOCATION_DEFAULTS = {k: "auto" for k in LOCATION_KEYS}
 # 版本号：每次改动 +0.1（v10 起），显示仅取此常量
-APP_VERSION = "V11.63"
+APP_VERSION = "V11.64"
 LOCATION_FILENAMES = {
     "profiles_location": PROFILES_NAME,
 }
