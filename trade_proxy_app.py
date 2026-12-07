@@ -36,6 +36,7 @@ import sn_config as cfg          # noqa: F401
 from sn_proxy import *           # noqa: F401,F403
 from sn_console import *         # noqa: F401,F403
 from sn_ui import *              # noqa: F401,F403
+from sn_updater import *         # noqa: F401,F403  清理/更新入口仍需裸调用
 import sn_updater as upd         # noqa: F401
 
 class MockUpstream(BaseHTTPRequestHandler):

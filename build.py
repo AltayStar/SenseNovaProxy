@@ -88,6 +88,53 @@ def _module_imports(tree):
     return out
 
 
+def check_undefined_names():
+    """静态检查每个模块里函数引用的全局名是否真的存在。
+
+    拆分后，代码从单文件分散到多个模块，很容易出现「调用了某个函数，但
+    本模块没有 import 它」的情况 —— 这类 bug 只在真正执行到那行时才报
+    NameError，`--selftest` 和 `--version-out` 都可能绕过（V11.63 就因此
+    带了一个 GUI 启动即崩的 bug）。本检查用字节码里的 LOAD_GLOBAL 在
+    "导入后"静态验证，不依赖运行路径覆盖。
+    """
+    import builtins
+    import dis
+    import importlib
+    import types
+
+    builtin_names = set(dir(builtins))
+    problems = []
+    for name in LAYERS:
+        mod_name = name[:-3]
+        try:
+            mod = importlib.import_module(mod_name)
+        except Exception as e:
+            raise SystemExit("导入 %s 失败：%s" % (mod_name, e))
+        allowed = set(vars(mod)) | builtin_names
+        for obj in list(vars(mod).values()):
+            if not (isinstance(obj, types.FunctionType)
+                    and obj.__module__ == mod_name):
+                continue
+            stack = [obj.__code__]
+            while stack:
+                code = stack.pop()
+                for const in code.co_consts:
+                    if isinstance(const, types.CodeType):
+                        stack.append(const)
+                for ins in dis.get_instructions(code):
+                    if ins.opname in ("LOAD_GLOBAL", "LOAD_NAME"):
+                        arg = ins.argval
+                        if isinstance(arg, str) and arg not in allowed:
+                            problems.append("%s() → %r" % (code.co_name, arg))
+    # 去重保序
+    seen = set()
+    uniq = [p for p in problems if not (p in seen or seen.add(p))]
+    if uniq:
+        raise SystemExit("发现未定义全局名（拆分后漏 import）：\n  "
+                         + "\n  ".join(uniq))
+    print("[1/5] 未定义名检查 OK（%d 个模块）" % len(LAYERS), flush=True)
+
+
 def step_check():
     # 语法 + 分层契约：底层反向 import 上层会立刻报错，避免循环依赖悄悄长回来
     order = {name[:-3]: i for i, name in enumerate(LAYERS)}
@@ -100,6 +147,7 @@ def step_check():
             if mod in order and mod != name[:-3] and order[mod] > order[name[:-3]]:
                 raise SystemExit("分层被打破：%s 反向 import 了上层 %s" % (name, mod))
     print("[1/5] 语法 + 分层契约 OK（%d 个文件）" % len(LAYERS), flush=True)
+    check_undefined_names()
     # 自检会启停本地 mock 端口，偶尔因端口释放时序偶发失败，重试一次
     for attempt in (1, 2):
         subprocess.run([sys.executable, "trade_proxy_app.py", "--selftest"],

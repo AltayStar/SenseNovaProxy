@@ -14,6 +14,7 @@ import time
 from sn_config import *          # noqa: F401,F403
 import sn_config as cfg          # noqa: F401
 import sn_updater as upd         # noqa: F401
+from sn_proxy import stop_all    # 托盘退出时要停掉全部代理实例
 
 SINGLE_INSTANCE_MUTEX = None
 SHOW_EVENT_NAME = "Global\\TradeProxy_ShowWindow_v1"
